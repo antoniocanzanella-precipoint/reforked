@@ -129,10 +129,12 @@ private class PreservedLogEditorTabs(
     for ((index, tab) in tabs.tabs.withIndex()) {
       val file = tab.`object` as? VirtualFile ?: continue
       if (!preserve(file)) continue
-      savedTabs.putIfAbsent(file.path, RepositoryEditorTabState().also {
-        it.hidden = tab.isHidden
-        it.index = index
-      })
+      savedTabs.getOrPut(file.path) {
+        RepositoryEditorTabState().also {
+          it.hidden = tab.isHidden
+          it.index = index
+        }
+      }
       preservedFiles.add(file)
       file.putUserData(PRESERVED_LOG_WORKSPACE_FILE, true)
       tab.isHidden = true
@@ -310,7 +312,15 @@ private class PreservedLogToolWindowTabs(
 }
 
 private fun <T> repositoryTabOrder(tabs: List<T>, repositoryName: (T) -> String?): List<T> {
-  val repositories = tabs.filter { repositoryName(it) != null }
-    .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { tab: T -> repositoryName(tab)!! }.thenBy(repositoryName)).iterator()
-  return tabs.map { if (repositoryName(it) == null) it else repositories.next() }
+  val repositories = tabs.mapIndexedNotNull { index, tab ->
+    repositoryName(tab)?.let { IndexedValue(index, it) }
+  }
+  if (repositories.size < 2) return tabs
+
+  val sorted = repositories.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER, IndexedValue<String>::value).thenBy { it.value })
+  if (sorted == repositories) return tabs
+
+  val result = tabs.toMutableList()
+  repositories.forEachIndexed { index, slot -> result[slot.index] = tabs[sorted[index].index] }
+  return result
 }

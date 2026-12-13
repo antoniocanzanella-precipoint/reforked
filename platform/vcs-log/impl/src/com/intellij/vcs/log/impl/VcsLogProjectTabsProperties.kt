@@ -30,10 +30,7 @@ class VcsLogProjectTabsProperties : PersistentStateComponent<VcsLogProjectTabsPr
     _state = state
   }
 
-  override fun createProperties(id: String): MainVcsLogUiProperties {
-    _state.tabStates.putIfAbsent(id, MyState())
-    return MyVcsLogUiPropertiesImpl(id)
-  }
+  override fun createProperties(id: String): MainVcsLogUiProperties = MyVcsLogUiPropertiesImpl(id)
 
   fun checkTabHasFilters(id: String): Boolean {
     return _state.tabStates[id]?.filters?.isNotEmpty() ?: false

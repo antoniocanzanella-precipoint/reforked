@@ -96,13 +96,15 @@ internal class RepositoryLogTabWorkspaceTest {
       assertThat(EditorAutoClosingHandler.isClosingAllowed(composite)).isFalse()
 
       val zulu = view.addLog("zulu", "Zulu", repository = true)
-      view.addLog("alpha", "alpha", repository = true)
+      val note = view.addFile(LightVirtualFile("notes.txt"), "notes.txt")
+      val alpha = view.addLog("alpha", "alpha", repository = true)
       val beta = view.addLog("beta", "Beta", repository = true)
       whenever(composite.file).thenReturn(zulu.`object` as VirtualFile)
       assertThat(EditorAutoClosingHandler.isClosingAllowed(composite)).isFalse()
       zulu.component.putClientProperty(JBTabsImpl.PINNED, true)
       workspace.update(setOf("zulu", "alpha", "beta"))
-      assertThat(view.visibleTabs().map { it.text }).containsExactly("alpha", "Beta", "Zulu")
+      assertThat(view.visibleTabs()).containsExactly(alpha, note, beta, zulu)
+      view.tabs.removeTab(note)
       for (selected in listOf(zulu, beta)) {
         view.tabs.select(selected, false)
         assertThat(view.tabs.tabs.filter { it.component.parent === view.tabs.component }).containsExactly(selected)
