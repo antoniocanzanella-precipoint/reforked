@@ -49,19 +49,29 @@ function Test-ReforkedExternalLocation([string] $Location, [string] $InstallDire
     [IO.Path]::GetFullPath($InstallDirectory).TrimEnd('\'), [StringComparison]::OrdinalIgnoreCase)
 }
 
+function Get-ReforkedPackageForRemoval(
+  [string] $Publisher,
+  [string] $InstallDirectory,
+  [object[]] $Packages = @(Get-AppxPackage -Name 'Reforked.Explorer'),
+  $Manager = [Windows.Management.Deployment.PackageManager, Windows.Management.Deployment, ContentType = WindowsRuntime]::new()
+) {
+  foreach ($package in $Packages) {
+    if ($package.Publisher -cne $Publisher) { continue }
+    $installedPackage = $Manager.FindPackageForUser('', $package.PackageFullName)
+    if ($installedPackage -and $installedPackage.EffectiveExternalLocation -and
+        (Test-ReforkedExternalLocation $installedPackage.EffectiveExternalLocation.Path $InstallDirectory)) {
+      $package
+    }
+  }
+}
+
 try {
   $InstallDirectory = [IO.Path]::GetFullPath($InstallDirectory).TrimEnd('\')
-  $packageName = 'Reforked.Explorer'
   $packagePath = Join-Path $InstallDirectory 'bin/reforked-shell.msix'
-  $packages = @(Get-AppxPackage -Name $packageName)
+  $identity = Get-ReforkedPackageIdentity $packagePath
   if ($Action -eq 'Unregister') {
-    $manager = [Windows.Management.Deployment.PackageManager, Windows.Management.Deployment, ContentType = WindowsRuntime]::new()
-    foreach ($package in $packages) {
-      $installedPackage = $manager.FindPackageForUser('', $package.PackageFullName)
-      if ($installedPackage.EffectiveExternalLocation -and
-          (Test-ReforkedExternalLocation $installedPackage.EffectiveExternalLocation.Path $InstallDirectory)) {
-        Remove-AppxPackage -Package $package.PackageFullName -ErrorAction Stop
-      }
+    foreach ($package in (Get-ReforkedPackageForRemoval $identity.Publisher $InstallDirectory)) {
+      Remove-AppxPackage -Package $package.PackageFullName -ErrorAction Stop
     }
     exit 0
   }
@@ -70,7 +80,6 @@ try {
   if (-not (Test-Path -LiteralPath (Join-Path $InstallDirectory 'bin/reforked64.exe') -PathType Leaf)) {
     throw $messages['error.launcher']
   }
-  $identity = Get-ReforkedPackageIdentity $packagePath
   if ($identity.AllowUnsigned) {
     $currentUser = [Security.Principal.WindowsIdentity]::GetCurrent()
     try {
@@ -91,13 +100,7 @@ try {
       $signer = (Get-AuthenticodeSignature -LiteralPath $packagePath).SignerCertificate
       if (-not $signer -or $signer.Subject -cne $identity.Publisher) { throw }
     }
-    $manager = [Windows.Management.Deployment.PackageManager, Windows.Management.Deployment, ContentType = WindowsRuntime]::new()
-    $previousPackages = @($packages | Where-Object {
-      if ($_.Publisher -cne $identity.Publisher) { return $false }
-      $installedPackage = $manager.FindPackageForUser('', $_.PackageFullName)
-      $installedPackage.EffectiveExternalLocation -and
-        (Test-ReforkedExternalLocation $installedPackage.EffectiveExternalLocation.Path $InstallDirectory)
-    })
+    $previousPackages = @(Get-ReforkedPackageForRemoval $identity.Publisher $InstallDirectory)
     if ($previousPackages.Count -eq 0) { throw }
     foreach ($package in $previousPackages) {
       Remove-AppxPackage -Package $package.PackageFullName -ErrorAction Stop

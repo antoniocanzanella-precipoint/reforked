@@ -32,7 +32,7 @@ $integrationScript = Join-Path $repository 'build/conf/nsis/reforked-shell-integ
 foreach ($name in @('Get-ReforkedPackageVersion', 'Get-ReforkedPackagePublisher')) {
   . (Get-TestFunction $buildScript $name)
 }
-foreach ($name in @('Get-ReforkedPackageIdentity', 'Test-ReforkedExternalLocation')) {
+foreach ($name in @('Get-ReforkedPackageIdentity', 'Test-ReforkedExternalLocation', 'Get-ReforkedPackageForRemoval')) {
   . (Get-TestFunction $integrationScript $name)
 }
 
@@ -92,9 +92,26 @@ try {
   $missingPublisher = New-TestPackage 'Reforked.Explorer' ''
   Assert-Throws { Get-ReforkedPackageIdentity $missingPublisher }
 
-  Assert-Equal $true (Test-ReforkedExternalLocation ($tempDirectory.ToUpperInvariant() + '\') $tempDirectory)
-  Assert-Equal $false (Test-ReforkedExternalLocation ($tempDirectory + '-other') $tempDirectory)
-  Assert-Equal $false (Test-ReforkedExternalLocation '' $tempDirectory)
+  $manager = [pscustomobject]@{ Locations = @{
+    matching = $tempDirectory.ToUpperInvariant() + '\'
+    otherPublisher = $tempDirectory
+    otherFolder = $tempDirectory + '-other'
+  } }
+  $manager | Add-Member -MemberType ScriptMethod -Name FindPackageForUser -Value {
+    param($user, $name)
+    if ($name -eq 'removed') { return $null }
+    $location = $this.Locations[$name]
+    [pscustomobject]@{ EffectiveExternalLocation = if ($location) { [pscustomobject]@{ Path = $location } } }
+  }
+  $packages = foreach ($name in @('matching', 'otherPublisher', 'otherFolder', 'noLocation', 'removed')) {
+    [pscustomobject]@{
+      PackageFullName = $name
+      Publisher = if ($name -eq 'otherPublisher') { 'CN=Another Publisher' } else { $testPublisher }
+    }
+  }
+  $selected = @(Get-ReforkedPackageForRemoval $testPublisher $tempDirectory $packages $manager)
+  Assert-Equal 1 $selected.Count
+  Assert-Equal 'matching' $selected[0].PackageFullName
 }
 finally {
   $resolved = [IO.Path]::GetFullPath($tempDirectory)
