@@ -44,7 +44,7 @@ jobs:
           BUILD_VERSION: ${{ inputs.version }}
           SHELL_ARCHITECTURE: ${{ matrix.architecture }}
         run: |
-          $version = $env:BUILD_VERSION -replace '\.SNAPSHOT$', '.0.0.0'
+          $version = $env:BUILD_VERSION -replace '\.SNAPSHOT$', '.0'
           ./native/WinExplorerCommand/build.ps1 -Architecture $env:SHELL_ARCHITECTURE -Version $version -UnsignedTest
       - name: Upload the Windows 11 menu package
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0

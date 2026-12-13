@@ -18,15 +18,17 @@ test('a numeric release keeps its package version', () => {
   assert.deepEqual(releaseVersion('1.1.22'), { version: '1.1.22', build_version: '1.1.22' });
 });
 
-test('automatic builds support the version from build.txt', () => {
-  assert.deepEqual(releaseVersion('263.SNAPSHOT', true), { version: '263.SNAPSHOT', build_version: '263.SNAPSHOT' });
-  assert.throws(() => releaseVersion('263.SNAPSHOT'), /numeric version parts/);
-});
-
 test('invalid versions fail before the package build starts', () => {
-  for (const version of [undefined, '', '1', '1.2.3.4.5', '1.2; echo invalid', '1.2\nversion=3.4', '1.2-beta/1']) {
+  const invalid = [
+    undefined, '', '1', '1.2.3.4.5', '1.2; echo invalid', '1.2\nversion=3.4', '1.2-beta/1', '263.SNAPSHOT', '263.8311.SNAPSHOT',
+  ];
+  for (const version of invalid) {
     assert.throws(() => releaseVersion(version), /numeric version parts/, String(version));
   }
+  assert.throws(() => releaseVersion('1.2.3.4.SNAPSHOT', true), /numeric version parts/);
+  assert.throws(() => releaseVersion('1.2.3.65536'), /65535/);
+  assert.throws(() => releaseVersion('263.65536.SNAPSHOT', true), /65535/);
+  assert.equal(releaseVersion('1.65535-preview.1').build_version, '1.65535');
 });
 
 async function runWorkflowStep(t, env, buildVersion = '263.SNAPSHOT') {
@@ -52,10 +54,12 @@ test('a manual workflow writes separate release and package outputs', async t =>
   assert.equal(output, 'version=1.1.22-precipoint.1\nbuild_version=1.1.22\n');
 });
 
-test('an automatic workflow reads build.txt', async t => {
-  const { result, output } = await runWorkflowStep(t, { GITHUB_EVENT_NAME: 'push', INPUT_VERSION: '' });
-  assert.equal(result.status, 0, result.stderr);
-  assert.equal(output, 'version=263.SNAPSHOT\nbuild_version=263.SNAPSHOT\n');
+test('an automatic workflow reads development and release snapshots from build.txt', async t => {
+  for (const version of ['263.SNAPSHOT', '263.8311.SNAPSHOT']) {
+    const { result, output } = await runWorkflowStep(t, { GITHUB_EVENT_NAME: 'push', INPUT_VERSION: '' }, version);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(output, `version=${version}\nbuild_version=${version}\n`);
+  }
 });
 
 test('a manual workflow rejects an invalid version without writing outputs', async t => {
