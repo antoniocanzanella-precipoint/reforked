@@ -41,7 +41,8 @@ Read the release notes before you install Reforked.
 | aarch64 | [Download](https://github.com/antoniocanzanella-precipoint/reforked/releases/latest/download/reforked-aarch64.exe) | [Download](https://github.com/antoniocanzanella-precipoint/reforked/releases/latest/download/reforked-aarch64.win.zip) |
 
 The Windows installers are unsigned.
-The Windows 11 menu package requires administrator rights.
+The installer keeps the standard **Open with** entries.
+Version 1.3.1 excludes the unsigned Windows 11 menu test package.
 
 ### Linux packages
 

@@ -193,10 +193,11 @@ It can contain platform changes that upstream has not released.
 1. Test and push the commits to this fork.
 2. Open [the Reforked workflow](https://github.com/antoniocanzanella-precipoint/reforked/actions/workflows/IntelliJ_IDEA.yml).
 3. Select **Run workflow** and choose the tested branch.
-4. Enter a unique version, such as `1.2.0-preview.1`.
-5. Wait for all builds to finish.
-6. Open [Releases](https://github.com/antoniocanzanella-precipoint/reforked/releases).
-7. Review the draft and its assets before you publish it.
+4. Enter a unique version, such as `1.3.1`.
+5. Leave `unsigned_shell_test` off for a public release.
+6. Wait for all builds to finish.
+7. Open [Releases](https://github.com/antoniocanzanella-precipoint/reforked/releases).
+8. Review the draft and its assets before you publish it.
 
 The workflow uses the numeric part of the version for package builds.
 For example, the tag `1.2.0-preview.1` produces the package version `1.2.0`.
@@ -210,7 +211,10 @@ The check rejects missing plugins, extra plugins, and invalid plugin lists.
 Update the inventory when you change the bundled plugin set.
 
 The fork builds unsigned Windows installers.
-It skips upstream signing and upstream package publication.
+The fork skips upstream signing and upstream package publication.
+The workflow checks both Windows ZIP files for the unsigned Windows 11 menu package.
+Public builds exclude this package and keep the standard **Open with** entries.
+Use `unsigned_shell_test` only for testing and keep those releases in draft.
 Fork releases start as draft prereleases.
 Use the release page for prerelease downloads.
 The app checks stable releases from this repository.

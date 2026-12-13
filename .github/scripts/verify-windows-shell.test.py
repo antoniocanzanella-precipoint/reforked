@@ -97,6 +97,19 @@ class WindowsShellPackagingTests(unittest.TestCase):
                                 capture_output=True, text=True, check=False)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_public_build_excludes_the_menu_on_both_architectures(self):
+        payload = {'reforked64.exe': b'launcher', 'reforked-shell-integration.ps1': b'script'}
+        self.distribution('x64', payload)
+        arm = self.distribution('arm64', payload)
+        command = [sys.executable, str(VERIFIER_PATH), str(self.directory), '--without-menu']
+        result = subprocess.run(command, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        with zipfile.ZipFile(arm, 'a') as archive:
+            archive.writestr('other/Bin/Reforked-Shell.MSIX', b'test package')
+        result = subprocess.run(command, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('unexpected Windows menu test file', result.stderr)
+
     def test_rejects_missing_or_empty_payload_files(self):
         for name in payload_fixture('x64'):
             for missing in (True, False):

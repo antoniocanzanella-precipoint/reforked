@@ -1,7 +1,7 @@
+import argparse
 import io
 from pathlib import Path
 import struct
-import sys
 import xml.etree.ElementTree as ET
 import zipfile
 
@@ -71,15 +71,31 @@ def verify_archive(path, architecture):
         raise ValueError(f'{path}: the menu icon is not a PNG image')
 
 
-def verify_distributions(directory):
+def verify_without_menu(path):
+    with zipfile.ZipFile(path) as archive:
+        for name in archive.namelist():
+            filename = name.replace('\\', '/').rsplit('/', 1)[-1].lower()
+            if filename in ('reforked-shell.msix', 'reforked-shell.dll', 'reforked-shell.png'):
+                raise ValueError(f'{path}: unexpected Windows menu test file: {name}')
+
+
+def verify_distributions(directory, without_menu=False):
     for pattern, architecture in (('*.win.zip', 'x64'), ('*-aarch64.win.zip', 'arm64')):
         matches = [path for path in Path(directory).glob(pattern)
                    if architecture != 'x64' or not path.name.endswith('-aarch64.win.zip')]
         if len(matches) != 1:
             raise ValueError(f'Expected one {architecture} Windows distribution, found {len(matches)}')
-        verify_archive(matches[0], architecture)
-        print(f'PASS: {matches[0].name} contains the {architecture} Windows menu test package')
+        if without_menu:
+            verify_without_menu(matches[0])
+            print(f'PASS: {matches[0].name} excludes the Windows menu test package')
+        else:
+            verify_archive(matches[0], architecture)
+            print(f'PASS: {matches[0].name} contains the {architecture} Windows menu test package')
 
 
 if __name__ == '__main__':
-    verify_distributions(sys.argv[1])
+    parser = argparse.ArgumentParser()
+    parser.add_argument('directory')
+    parser.add_argument('--without-menu', action='store_true')
+    args = parser.parse_args()
+    verify_distributions(args.directory, args.without_menu)

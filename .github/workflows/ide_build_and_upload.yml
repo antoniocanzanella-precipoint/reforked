@@ -14,6 +14,10 @@ on:
       version:
         type: string
         required: true
+      unsigned_shell_test:
+        description: 'Include the unsigned Windows 11 menu package for testing'
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -68,11 +72,13 @@ jobs:
         with:
           persist-credentials: false
       - name: Download the Windows 11 menu packages
+        if: inputs.unsigned_shell_test
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           pattern: reforked-shell-*
           path: out/reforked-shell-download
       - name: Check both Windows menu packages
+        if: inputs.unsigned_shell_test
         shell: bash
         run: |
           set -euo pipefail
@@ -88,16 +94,20 @@ jobs:
         with:
           product: ${{inputs.product}}
           version: ${{inputs.version}}
-          windows_shell_root: /community/out/reforked-shell
+          windows_shell_root: ${{ inputs.unsigned_shell_test && '/community/out/reforked-shell' || '' }}
       - name: Check all bundled plugins
         if: inputs.product == 'intellij_idea'
         env:
           ARTIFACTS_DIR: ${{ inputs.artifacts_dir }}
         run: node .github/scripts/verify-bundled-plugins.mjs "$ARTIFACTS_DIR"
-      - name: Check the bundled Windows menu packages
+      - name: Check the Windows distributions
         env:
           ARTIFACTS_DIR: ${{ inputs.artifacts_dir }}
-        run: python3 .github/scripts/verify-windows-shell.py "$ARTIFACTS_DIR"
+          UNSIGNED_SHELL_TEST: ${{ inputs.unsigned_shell_test }}
+        run: |
+          options=()
+          if [ "$UNSIGNED_SHELL_TEST" != true ]; then options+=(--without-menu); fi
+          python3 .github/scripts/verify-windows-shell.py "$ARTIFACTS_DIR" "${options[@]}"
       - name: upload-linux-x64
         uses: ./.github/actions/upload_ide
         with:
