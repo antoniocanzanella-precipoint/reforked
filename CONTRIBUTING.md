@@ -129,17 +129,18 @@ The build stores downloaded bundles under `build/download/`.
 Use the bundle for your operating system and processor.
 Select the directory that contains the native files and `jcef.version`.
 
-Start a new PowerShell session.
-Replace `C:/path/to/jcef` below with the bundle directory, then run:
+Use Bazel for the Markdown tests.
+In PowerShell, replace `C:/path/to/jcef` with the bundle directory.
 
 ```powershell
-$env:JAVA_TOOL_OPTIONS = '-Dintellij.test.standalone=true -Djava.awt.headless=false'
-$env:JAVA_TOOL_OPTIONS += ' -Djcef.test.native.bundle.path="C:/path/to/jcef"'
-./tests.cmd --module intellij.markdown.tests --test org.intellij.plugins.markdown.ui.preview.MarkdownPreviewLayoutSettingTest
-./tests.cmd --module intellij.markdown.tests --test com.intellij.markdown.jcef.fileActions.export.MarkdownExportReadinessTest
+$options = @(
+  '--test_arg=--jvm_flag=-Dintellij.test.standalone=true'
+  '--test_arg=--jvm_flag=-Djava.awt.headless=false'
+  '--test_arg=--jvm_flag=-Djcef.test.native.bundle.path=C:/path/to/jcef'
+)
+./bazel.cmd test //plugins/markdown/test:tests_test @options --test_filter=org.intellij.plugins.markdown.ui.preview.MarkdownPreviewLayoutSettingTest
+./bazel.cmd test //plugins/markdown/test:tests_test @options --test_filter=com.intellij.markdown.jcef.fileActions.export.MarkdownExportReadinessTest
 ```
-
-Close the test shell after the tests to discard the temporary Java options.
 
 Use the desktop app for these manual checks:
 
@@ -156,6 +157,13 @@ The release scripts have their own tests:
 ```shell
 node --test .github/scripts/prepare-release.test.mjs .github/scripts/release-version.test.mjs
 node --test .github/scripts/verify-bundled-plugins.test.mjs
+python3 .github/scripts/verify-windows-shell.test.py
+```
+
+On Windows, run the Explorer integration checks in PowerShell.
+
+```powershell
+./native/WinExplorerCommand/package-policy.tests.ps1
 ```
 
 ## Publishing the project site
