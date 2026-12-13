@@ -27,18 +27,8 @@ object UsageCollectors {
       return emptyList()
     }
 
-    if (!allowedOnStartupOnly) {
-      return getAllApplicationCollectors()
-    }
-
-    return APPLICATION_EP_NAME.extensionList.asSequence()
-      .filter { it.allowOnStartup == true }
-      .mapNotNull { it.getCollectorIfApplicable() as ApplicationUsagesCollector? }
-      .toList()
-  }
-
-  private fun getAllApplicationCollectors(): Collection<ApplicationUsagesCollector> {
-    return APPLICATION_EP_NAME.extensionList.asSequence()
+    return APPLICATION_EP_NAME.extensionsIfPointIsRegistered.asSequence()
+      .filter { !allowedOnStartupOnly || it.allowOnStartup == true }
       .mapNotNull { it.getCollectorIfApplicable() as ApplicationUsagesCollector? }
       .toList()
   }
@@ -48,9 +38,8 @@ object UsageCollectors {
       return emptyList()
     }
 
-    return PROJECT_EP_NAME.extensionList.asSequence()
+    return PROJECT_EP_NAME.extensionsIfPointIsRegistered
       .mapNotNull { it.getCollectorIfApplicable() as ProjectUsagesCollector? }
-      .toList()
   }
 
   private fun isCalledFromPlugin(invoker: UsagesCollectorConsumer): Boolean {
