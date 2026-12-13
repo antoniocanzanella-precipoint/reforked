@@ -9,7 +9,6 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 import zipfile
-import zlib
 
 
 VERIFIER_PATH = Path(__file__).with_name('verify-windows-shell.py')
@@ -23,100 +22,24 @@ NS = {
     'desktop4': 'http://schemas.microsoft.com/appx/manifest/desktop/windows10/4',
     'desktop5': 'http://schemas.microsoft.com/appx/manifest/desktop/windows10/5',
 }
-PAYLOAD_NAMES = (
-    'reforked-shell.dll', 'reforked-shell.msix', 'reforked-shell.png',
-    'reforked-shell-integration.ps1', 'reforked-shell.properties',
-)
-MANIFEST = r'''<?xml version="1.0" encoding="utf-8"?>
-<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
-         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
-         xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
-         xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
-         xmlns:desktop4="http://schemas.microsoft.com/appx/manifest/desktop/windows10/4"
-         xmlns:desktop5="http://schemas.microsoft.com/appx/manifest/desktop/windows10/5"
-         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-         IgnorableNamespaces="uap uap10 com desktop4 desktop5 rescap">
-  <Identity Name="Reforked.Explorer"
-            Publisher="CN=Reforked Local Test, OID.2.25.311729368913984317654407730594956997722=1"
-            Version="1.2.1.0" ProcessorArchitecture="x64" />
-  <Properties>
-    <DisplayName>Reforked</DisplayName>
-    <PublisherDisplayName>Reforked</PublisherDisplayName>
-    <Logo>bin\reforked-shell.png</Logo>
-    <uap10:AllowExternalContent>true</uap10:AllowExternalContent>
-  </Properties>
-  <Resources><Resource Language="en-US" /></Resources>
-  <Dependencies>
-    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.22000.0" MaxVersionTested="10.0.26100.0" />
-  </Dependencies>
-  <Applications>
-    <Application Id="Reforked" Executable="bin\reforked64.exe"
-                 uap10:TrustLevel="mediumIL" uap10:RuntimeBehavior="win32App">
-      <uap:VisualElements DisplayName="Reforked" Description="Open files and folders in Reforked"
-                          BackgroundColor="transparent" Square150x150Logo="bin\reforked-shell.png"
-                          Square44x44Logo="bin\reforked-shell.png" AppListEntry="none" />
-      <Extensions>
-        <com:Extension Category="windows.comServer">
-          <com:ComServer><com:SurrogateServer DisplayName="Reforked">
-            <com:Class Id="9FAD6B45-367B-4F7E-A862-4E7E287FC017" Path="bin\reforked-shell.dll" ThreadingModel="STA" />
-          </com:SurrogateServer></com:ComServer>
-        </com:Extension>
-        <desktop4:Extension Category="windows.fileExplorerContextMenus">
-          <desktop4:FileExplorerContextMenus>
-            <desktop5:ItemType Type="*">
-              <desktop5:Verb Id="EditWithReforked" Clsid="9FAD6B45-367B-4F7E-A862-4E7E287FC017" />
-            </desktop5:ItemType>
-            <desktop5:ItemType Type="Directory">
-              <desktop5:Verb Id="OpenWithReforked" Clsid="9FAD6B45-367B-4F7E-A862-4E7E287FC017" />
-            </desktop5:ItemType>
-            <desktop5:ItemType Type="Directory\Background">
-              <desktop5:Verb Id="OpenWithReforked" Clsid="9FAD6B45-367B-4F7E-A862-4E7E287FC017" />
-            </desktop5:ItemType>
-          </desktop4:FileExplorerContextMenus>
-        </desktop4:Extension>
-      </Extensions>
-    </Application>
-  </Applications>
-  <Capabilities><rescap:Capability Name="runFullTrust" /></Capabilities>
-</Package>
-'''
+ROOT = Path(__file__).resolve().parents[2]
+MANIFEST = (ROOT / 'native/WinExplorerCommand/AppxManifest.xml.in').read_text(encoding='utf-8')
+ICON = (ROOT / 'docs/assets/reforked.png').read_bytes()
 
 
 def manifest_fixture(architecture):
-    root = ET.fromstring(MANIFEST)
-    root.find('appx:Identity', NS).set('ProcessorArchitecture', architecture)
-    return root
+    return ET.fromstring(MANIFEST.replace('@ARCHITECTURE@', architecture)
+                         .replace('@PUBLISHER@', VERIFIER.TEST_PUBLISHER)
+                         .replace('@VERSION@', '1.2.1.0')
+                         .replace('@DESCRIPTION@', 'Open files and folders in Reforked'))
 
 
 def pe_fixture(architecture):
-    image = bytearray(1024)
+    image = bytearray(0x86)
     image[:2] = b'MZ'
     struct.pack_into('<I', image, 0x3c, 0x80)
-    image[0x80:0x84] = b'PE\0\0'
-    machine = 0x8664 if architecture == 'x64' else 0xAA64
-    struct.pack_into('<HHIIIHH', image, 0x84, machine, 1, 0, 0, 0, 240, 0x2022)
-    optional = 0x98
-    struct.pack_into('<H', image, optional, 0x20b)
-    struct.pack_into('<I', image, optional + 16, 0x1000)
-    struct.pack_into('<Q', image, optional + 24, 0x180000000)
-    struct.pack_into('<II', image, optional + 32, 0x1000, 0x200)
-    struct.pack_into('<II', image, optional + 56, 0x2000, 0x200)
-    struct.pack_into('<I', image, optional + 108, 16)
-    section = optional + 240
-    image[section:section + 8] = b'.text\0\0\0'
-    struct.pack_into('<IIII', image, section + 8, 4, 0x1000, 0x200, 0x200)
-    struct.pack_into('<I', image, section + 36, 0x60000020)
-    image[0x200:0x204] = b'\xc3\x90\x90\x90' if architecture == 'x64' else b'\xc0\x03\x5f\xd6'
+    struct.pack_into('<4sH', image, 0x80, b'PE\0\0', {'x64': 0x8664, 'arm64': 0xAA64}[architecture])
     return bytes(image)
-
-
-def png_fixture():
-    def chunk(kind, data):
-        return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
-
-    pixels = (b'\0' + b'\x54\xd6\xc7\xff' * 256) * 256
-    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 256, 256, 8, 6, 0, 0, 0))
-            + chunk(b'IDAT', zlib.compress(pixels)) + chunk(b'IEND', b''))
 
 
 def package_fixture(root, signature=False):
@@ -132,7 +55,7 @@ def payload_fixture(architecture):
     return {
         'reforked-shell.dll': pe_fixture(architecture),
         'reforked-shell.msix': package_fixture(manifest_fixture(architecture)),
-        'reforked-shell.png': png_fixture(),
+        'reforked-shell.png': ICON,
         'reforked-shell-integration.ps1': b'param([string] $Action, [string] $InstallDirectory)\n',
         'reforked-shell.properties': b'menu.open.folder=Open with Reforked\nmenu.edit.file=Edit with Reforked\n',
     }
@@ -175,7 +98,7 @@ class WindowsShellPackagingTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_rejects_missing_or_empty_payload_files(self):
-        for name in PAYLOAD_NAMES:
+        for name in payload_fixture('x64'):
             for missing in (True, False):
                 with self.subTest(name=name, missing=missing):
                     payload = payload_fixture('x64')
@@ -186,11 +109,20 @@ class WindowsShellPackagingTests(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         VERIFIER.verify_archive(self.distribution(payload=payload), 'x64')
 
-    def test_rejects_ambiguous_payload_locations(self):
+    def test_rejects_duplicate_entries(self):
         path = self.distribution()
+        with zipfile.ZipFile(path, 'a') as archive, self.assertWarns(UserWarning):
+            archive.writestr('Reforked/bin/reforked-shell.dll', pe_fixture('x64'))
+        with self.assertRaisesRegex(ValueError, 'duplicate'):
+            VERIFIER.verify_archive(path, 'x64')
+
+    def test_rejects_payload_split_between_products(self):
+        payload = payload_fixture('x64')
+        dll = payload.pop('reforked-shell.dll')
+        path = self.distribution(payload=payload)
         with zipfile.ZipFile(path, 'a') as archive:
-            archive.writestr('AnotherProduct/bin/reforked-shell.dll', pe_fixture('x64'))
-        with self.assertRaises(ValueError):
+            archive.writestr('AnotherProduct/bin/reforked-shell.dll', dll)
+        with self.assertRaisesRegex(ValueError, 'same bin directory'):
             VERIFIER.verify_archive(path, 'x64')
 
     def test_rejects_dll_from_the_other_architecture(self):
@@ -216,6 +148,14 @@ class WindowsShellPackagingTests(unittest.TestCase):
                 dll = bytearray(payload['reforked-shell.dll'])
                 dll[offset:offset + 2] = b'??'
                 payload['reforked-shell.dll'] = bytes(dll)
+                with self.assertRaises(ValueError):
+                    VERIFIER.verify_archive(self.distribution(payload=payload), 'x64')
+
+    def test_rejects_truncated_dll_headers(self):
+        payload = payload_fixture('x64')
+        for size in (2, 0x84):
+            with self.subTest(size=size):
+                payload['reforked-shell.dll'] = pe_fixture('x64')[:size]
                 with self.assertRaises(ValueError):
                     VERIFIER.verify_archive(self.distribution(payload=payload), 'x64')
 

@@ -8,25 +8,37 @@ import zipfile
 
 TEST_PUBLISHER = 'CN=Reforked Local Test, OID.2.25.311729368913984317654407730594956997722=1'
 FOUNDATION = '{http://schemas.microsoft.com/appx/manifest/foundation/windows10}'
+REQUIRED_FILES = {'reforked-shell.dll', 'reforked-shell.msix', 'reforked-shell.png',
+                  'reforked-shell-integration.ps1', 'reforked-shell.properties'}
 
 
 def verify_archive(path, architecture):
     with zipfile.ZipFile(path) as archive:
         payload = {}
-        for name in ('reforked-shell.dll', 'reforked-shell.msix', 'reforked-shell.png',
-                     'reforked-shell-integration.ps1', 'reforked-shell.properties'):
-            matches = [entry for entry in archive.namelist()
-                       if entry == f'bin/{name}' or entry.endswith(f'/bin/{name}')]
-            if len(matches) != 1:
-                raise ValueError(f'{path}: expected one bin/{name}, found {len(matches)}')
-            payload[name] = archive.read(matches[0])
-            if not payload[name]:
+        bin_directory = None
+        for entry in archive.infolist():
+            directory, _, name = entry.filename.rpartition('/')
+            if name not in REQUIRED_FILES or (directory != 'bin' and not directory.endswith('/bin')):
+                continue
+            if bin_directory is not None and directory != bin_directory:
+                raise ValueError(f'{path}: all menu files must be in the same bin directory')
+            bin_directory = directory
+            if name in payload:
+                raise ValueError(f'{path}: duplicate {entry.filename}')
+            if not entry.file_size:
                 raise ValueError(f'{path}: {name} is empty')
+            payload[name] = archive.read(entry)
+        missing = REQUIRED_FILES - payload.keys()
+        if missing:
+            raise ValueError(f'{path}: missing menu files: {", ".join(sorted(missing))}')
 
     dll = payload['reforked-shell.dll']
-    pe_offset = struct.unpack_from('<I', dll, 0x3c)[0]
-    machine = struct.unpack_from('<H', dll, pe_offset + 4)[0]
-    if dll[:2] != b'MZ' or dll[pe_offset:pe_offset + 4] != b'PE\0\0':
+    try:
+        pe_offset = struct.unpack_from('<I', dll, 0x3c)[0]
+        signature, machine = struct.unpack_from('<4sH', dll, pe_offset)
+    except struct.error as error:
+        raise ValueError(f'{path}: the menu DLL header is incomplete') from error
+    if dll[:2] != b'MZ' or signature != b'PE\0\0':
         raise ValueError(f'{path}: the menu DLL is not a Windows executable')
     if machine != {'x64': 0x8664, 'arm64': 0xAA64}[architecture]:
         raise ValueError(f'{path}: the menu DLL has the wrong architecture')
