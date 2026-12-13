@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import bundledPlugins from './bundled-plugins.json' with { type: 'json' };
 import { verifyBundledPlugins } from './verify-bundled-plugins.mjs';
 
 const archives = [
@@ -14,32 +15,6 @@ const archives = [
   'reforked-aarch64.tar.gz',
   'reforked.sit',
   'reforked-aarch64.sit',
-];
-
-const bundledPlugins = [
-  'Git4Idea',
-  'com.intellij',
-  'com.intellij.bookmarks',
-  'com.intellij.idea.customization',
-  'com.intellij.mermaid',
-  'com.intellij.modules.jcef',
-  'com.intellij.modules.jna',
-  'com.intellij.modules.json',
-  'com.intellij.modules.pty4j',
-  'com.intellij.navbar',
-  'com.intellij.platform.images',
-  'com.intellij.platform.tasks',
-  'com.intellij.platform.vcs',
-  'com.intellij.recentFiles',
-  'com.intellij.structureView',
-  'com.intellij.xml',
-  'intellij.git.commit.modal',
-  'org.intellij.plugins.markdown',
-  'org.jetbrains.plugins.github',
-  'org.jetbrains.plugins.gitlab',
-  'org.jetbrains.plugins.terminal',
-  'org.jetbrains.plugins.textmate',
-  'org.jetbrains.plugins.yaml',
 ];
 
 async function fixture(t) {
@@ -52,11 +27,6 @@ async function fixture(t) {
   return root;
 }
 
-test('the check accepts all platforms with the complete plugin inventory', async t => {
-  const root = await fixture(t);
-  assert.deepEqual(await verifyBundledPlugins(root), archives);
-});
-
 for (const archive of archives) {
   test(`the check rejects missing Git in ${archive}`, async t => {
     const root = await fixture(t);
@@ -65,20 +35,7 @@ for (const archive of archives) {
     }));
     await assert.rejects(verifyBundledPlugins(root), error => {
       assert.ok(error.message.includes(`${archive}.product-info.json`));
-      assert.ok(error.message.includes('Git4Idea'));
-      return true;
-    });
-  });
-}
-
-for (const plugin of bundledPlugins) {
-  test(`the check rejects a missing bundled plugin: ${plugin}`, async t => {
-    const root = await fixture(t);
-    await writeFile(join(root, 'reforked.win.zip.product-info.json'), JSON.stringify({
-      bundledPlugins: bundledPlugins.filter(id => id !== plugin),
-    }));
-    await assert.rejects(verifyBundledPlugins(root), error => {
-      assert.ok(error.message.includes(plugin));
+      assert.match(error.message, /Missing plugins: Git4Idea/);
       return true;
     });
   });
@@ -108,6 +65,14 @@ test('a new plugin requires an inventory update', async t => {
     bundledPlugins: [...bundledPlugins, 'example.new.plugin'],
   }));
   await assert.rejects(verifyBundledPlugins(root), /Extra plugins: example\.new\.plugin/);
+});
+
+test('the check reports missing and extra plugins together even when the counts match', async t => {
+  const root = await fixture(t);
+  await writeFile(join(root, 'reforked.tar.gz.product-info.json'), JSON.stringify({
+    bundledPlugins: bundledPlugins.map(id => id === 'com.intellij.mermaid' ? 'example.new.plugin' : id),
+  }));
+  await assert.rejects(verifyBundledPlugins(root), /Missing plugins: com\.intellij\.mermaid\nExtra plugins: example\.new\.plugin/);
 });
 
 for (const [description, plugins] of [

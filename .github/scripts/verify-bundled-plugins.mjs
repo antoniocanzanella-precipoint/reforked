@@ -12,11 +12,11 @@ const packages = [
 ];
 
 function pluginIds(value, source) {
-  if (!Array.isArray(value) || value.length === 0 ||
-      value.some(id => typeof id !== 'string' || id.trim() === '') || new Set(value).size !== value.length) {
+  const ids = Array.isArray(value) ? new Set(value) : null;
+  if (!ids?.size || ids.size !== value.length || value.some(id => typeof id !== 'string' || id.trim() === '')) {
     throw new Error(`Invalid bundled plugin list in ${source}.`);
   }
-  return new Set(value);
+  return ids;
 }
 
 const inventoryUrl = new URL('./bundled-plugins.json', import.meta.url);
