@@ -30,43 +30,34 @@ See [the original request for a separate Git client](https://youtrack.jetbrains.
 
 ## Installation
 
-Download packages from [the fork's releases](https://github.com/antoniocanzanella-precipoint/reforked/releases).
-The download links below use the published prerelease [1.1.22-precipoint.1](https://github.com/antoniocanzanella-precipoint/reforked/releases/tag/1.1.22-precipoint.1).
-Read the release notes for the features included in each build.
+The links below download the [latest stable release](https://github.com/antoniocanzanella-precipoint/reforked/releases/latest).
+Read the release notes before you install Reforked.
 
-The existing prerelease uses the Rebased name and icon.
-New packages built from `master` use Reforked.
-
-### Legacy Windows packages
+### Windows packages
 
 | Architecture | Installer | Portable ZIP |
 | --- | --- | --- |
-| x86_64 | [Download](https://github.com/antoniocanzanella-precipoint/reforked/releases/download/1.1.22-precipoint.1/rebased.exe) | [Download](https://github.com/antoniocanzanella-precipoint/reforked/releases/download/1.1.22-precipoint.1/rebased.win.zip) |
-| aarch64 | [Download](https://github.com/antoniocanzanella-precipoint/reforked/releases/download/1.1.22-precipoint.1/rebased-aarch64.exe) | [Download](https://github.com/antoniocanzanella-precipoint/reforked/releases/download/1.1.22-precipoint.1/rebased-aarch64.win.zip) |
+| x86_64 | [Download](https://github.com/antoniocanzanella-precipoint/reforked/releases/latest/download/reforked.exe) | [Download](https://github.com/antoniocanzanella-precipoint/reforked/releases/latest/download/reforked.win.zip) |
+| aarch64 | [Download](https://github.com/antoniocanzanella-precipoint/reforked/releases/latest/download/reforked-aarch64.exe) | [Download](https://github.com/antoniocanzanella-precipoint/reforked/releases/latest/download/reforked-aarch64.win.zip) |
 
 The Windows installers are unsigned.
+The Windows 11 menu package requires administrator rights.
 
-### Legacy Linux packages
+### Linux packages
 
 | Architecture | AppImage | Archive |
 | --- | --- | --- |
-| x86_64 | [Download](https://github.com/antoniocanzanella-precipoint/reforked/releases/download/1.1.22-precipoint.1/Rebased-x86_64.AppImage) | [Download](https://github.com/antoniocanzanella-precipoint/reforked/releases/download/1.1.22-precipoint.1/rebased.tar.gz) |
-| aarch64 | [Download](https://github.com/antoniocanzanella-precipoint/reforked/releases/download/1.1.22-precipoint.1/Rebased-aarch64.AppImage) | [Download](https://github.com/antoniocanzanella-precipoint/reforked/releases/download/1.1.22-precipoint.1/rebased-aarch64.tar.gz) |
+| x86_64 | [Download](https://github.com/antoniocanzanella-precipoint/reforked/releases/latest/download/Reforked-x86_64.AppImage) | [Download](https://github.com/antoniocanzanella-precipoint/reforked/releases/latest/download/reforked.tar.gz) |
+| aarch64 | [Download](https://github.com/antoniocanzanella-precipoint/reforked/releases/latest/download/Reforked-aarch64.AppImage) | [Download](https://github.com/antoniocanzanella-precipoint/reforked/releases/latest/download/reforked-aarch64.tar.gz) |
 
-### Legacy macOS packages
+### macOS packages
 
 | Architecture | Disk image |
 | --- | --- |
-| Apple Silicon (aarch64) | [Download](https://github.com/antoniocanzanella-precipoint/reforked/releases/download/1.1.22-precipoint.1/rebased-aarch64.dmg) |
-| Intel (x86_64) | [Download](https://github.com/antoniocanzanella-precipoint/reforked/releases/download/1.1.22-precipoint.1/rebased.dmg) |
+| Apple Silicon (aarch64) | [Download](https://github.com/antoniocanzanella-precipoint/reforked/releases/latest/download/reforked-aarch64.dmg) |
+| Intel (x86_64) | [Download](https://github.com/antoniocanzanella-precipoint/reforked/releases/latest/download/reforked.dmg) |
 
-For an unsigned build that macOS blocks, remove the quarantine attribute after you install it:
-
-```shell
-xattr -rd com.apple.quarantine /Applications/Rebased.app
-```
-
-New macOS packages use `/Applications/Reforked.app`.
+Install the application in `/Applications/Reforked.app`.
 
 ### Build from source
 
@@ -83,7 +74,7 @@ The fork retains the Git tools from [IntelliJ IDEA Community Edition](https://gi
 
 ### Markdown preview and PDF export
 
-Builds from `master` include Markdown editing, a live preview, and Mermaid diagrams.
+Reforked includes Markdown editing, a live preview, and Mermaid diagrams.
 Open a `.md` file to see the editor and preview side by side.
 Use the layout buttons to show the editor, the preview, or both.
 
@@ -114,8 +105,6 @@ Export waits for Mermaid diagrams, images, and fonts to load.
 The PDF keeps the preview colors and excludes the diagram zoom controls.
 If a Mermaid diagram fails to render, export reports an error.
 PDF export uses the bundled browser engine and does not require Pandoc.
-
-The legacy prerelease does not include these additions.
 
 ![Reforked with Markdown source and Mermaid diagrams in the split view](docs/assets/markdown-preview.png)
 

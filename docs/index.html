@@ -154,7 +154,7 @@
     </section>
     <section id="markdown" aria-labelledby="markdown-title">
       <h2 id="markdown-title">Markdown, diagrams, and PDF</h2>
-      <p>Builds from <code>master</code> include Markdown editing and a live preview. Open a Markdown file to see the editor and preview side by side.</p>
+      <p>Open a Markdown file to see the editor and preview side by side.</p>
       <p>Use the layout controls to show the editor, the preview, or both. The preview updates as you edit.</p>
       <p>Add a Mermaid code block to draw a flowchart or another diagram:</p>
       <pre class="code-example"><code>```mermaid
@@ -172,7 +172,6 @@ flowchart LR
       <p>The PDF uses the current document and keeps the preview colors. Export waits for diagrams, images, and fonts to load.</p>
       <p>The PDF excludes the diagram zoom controls. If a Mermaid diagram fails to render, export reports an error.</p>
       <p>PDF export uses the bundled browser engine. It does not require Pandoc.</p>
-      <p class="note">These additions require a build from master. The legacy prerelease does not include them.</p>
       <figure class="feature-shot">
         <a href="assets/markdown-preview.png"><img class="screenshot" src="assets/markdown-preview.png" alt="Reforked with Markdown source, a Mermaid flowchart, and a sequence diagram in the split view." width="1389" height="995" loading="lazy"></a>
         <figcaption>Markdown and Mermaid in Reforked. Select the image to open it at full size.</figcaption>
@@ -180,13 +179,24 @@ flowchart LR
     </section>
     <section class="panel" id="downloads" aria-labelledby="downloads-title">
       <h2 id="downloads-title">Get Reforked</h2>
-      <p>The existing prerelease <strong>1.1.22-precipoint.1</strong> uses the Rebased name and icon. New packages built from master use Reforked.</p>
+      <p>Select your platform and processor to download the <a href="https://github.com/antoniocanzanella-precipoint/reforked/releases/latest">latest stable release</a>.</p>
       <div class="platforms">
-        <div><h3>Windows</h3><p>Installers and portable ZIP files.</p><a href="https://github.com/antoniocanzanella-precipoint/reforked/releases/tag/1.1.22-precipoint.1">Legacy Windows downloads</a></div>
-        <div><h3>macOS</h3><p>Disk images for Apple Silicon and Intel.</p><a href="https://github.com/antoniocanzanella-precipoint/reforked/releases/tag/1.1.22-precipoint.1">Legacy macOS downloads</a></div>
-        <div><h3>Linux</h3><p>AppImages and archives.</p><a href="https://github.com/antoniocanzanella-precipoint/reforked/releases/tag/1.1.22-precipoint.1">Legacy Linux downloads</a></div>
+        <div>
+          <h3>Windows</h3>
+          <p>Installer · <a href="https://github.com/antoniocanzanella-precipoint/reforked/releases/latest/download/reforked.exe">x86_64</a> · <a href="https://github.com/antoniocanzanella-precipoint/reforked/releases/latest/download/reforked-aarch64.exe">ARM64</a></p>
+          <p>ZIP · <a href="https://github.com/antoniocanzanella-precipoint/reforked/releases/latest/download/reforked.win.zip">x86_64</a> · <a href="https://github.com/antoniocanzanella-precipoint/reforked/releases/latest/download/reforked-aarch64.win.zip">ARM64</a></p>
+        </div>
+        <div>
+          <h3>macOS</h3>
+          <p>Disk image · <a href="https://github.com/antoniocanzanella-precipoint/reforked/releases/latest/download/reforked-aarch64.dmg">Apple Silicon</a> · <a href="https://github.com/antoniocanzanella-precipoint/reforked/releases/latest/download/reforked.dmg">Intel</a></p>
+        </div>
+        <div>
+          <h3>Linux</h3>
+          <p>AppImage · <a href="https://github.com/antoniocanzanella-precipoint/reforked/releases/latest/download/Reforked-x86_64.AppImage">x86_64</a> · <a href="https://github.com/antoniocanzanella-precipoint/reforked/releases/latest/download/Reforked-aarch64.AppImage">ARM64</a></p>
+          <p>Archive · <a href="https://github.com/antoniocanzanella-precipoint/reforked/releases/latest/download/reforked.tar.gz">x86_64</a> · <a href="https://github.com/antoniocanzanella-precipoint/reforked/releases/latest/download/reforked-aarch64.tar.gz">ARM64</a></p>
+        </div>
       </div>
-      <p class="note">Windows installers are unsigned. Read the release notes for the features in each build.</p>
+      <p class="note">The Windows installers are unsigned. The Windows 11 menu package requires administrator rights.</p>
       <p><a href="https://github.com/antoniocanzanella-precipoint/reforked/releases">Browse all releases</a> or <a href="https://github.com/antoniocanzanella-precipoint/reforked/blob/master/CONTRIBUTING.md#building-reforked">build from master</a>.</p>
     </section>
     <section aria-labelledby="contribute-title">
