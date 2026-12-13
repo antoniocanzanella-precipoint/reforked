@@ -17,6 +17,7 @@ import com.intellij.openapi.fileEditor.FileDocumentManager;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.vcs.VcsDataKeys;
 import com.intellij.openapi.vfs.VirtualFile;
+import com.intellij.testFramework.VfsTestUtil;
 import com.intellij.util.containers.JBIterable;
 import org.jetbrains.annotations.NotNull;
 
@@ -59,8 +60,8 @@ public class LocalHistoryActionsTest extends LocalHistoryUITestCase {
     assertStatus(a, f, true);
     assertStatus(a, null, false);
 
-    assertStatus(a, createChildData(myRoot, "f.hprof"), false);
-    assertStatus(a, createChildData(myRoot, "f.xxx"), false);
+    assertStatus(a, VfsTestUtil.createFile(myRoot, "text.xxx", "plain text"), true);
+    assertStatus(a, VfsTestUtil.createFile(myRoot, "binary.xxx", new byte[]{0, 1, 2, 3}), false);
   }
 
   public void testLocalHistoryActionDisabledWithoutProject() {
