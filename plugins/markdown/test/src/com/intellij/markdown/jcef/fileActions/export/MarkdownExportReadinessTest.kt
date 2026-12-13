@@ -20,8 +20,8 @@ import kotlinx.coroutines.withContext
 import org.intellij.plugins.markdown.fileActions.export.MarkdownExportProvider
 import org.intellij.plugins.markdown.preview.jcef.MarkdownJcefTestCase
 import org.intellij.plugins.markdown.preview.jcef.MarkdownPreviewTest
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -76,9 +76,22 @@ class MarkdownExportReadinessTest : MarkdownJcefTestCase() {
   }
 
   @Test
-  fun `export supports documents without diagrams`() = timeoutRunBlocking {
-    val panel = createPanel("<h1>A Markdown document</h1>")
-    panel.waitForExport()
+  fun `export waits for a pending image`() = timeoutRunBlocking {
+    val panel = createPanel("<img id='pending'>")
+    panel.executeCancellableJavaScript("""
+      (async function() {
+        const image = document.getElementById("pending");
+        window.imageChecked = new Promise(resolve => {
+          Object.defineProperty(image, "complete", { get() { resolve(); return false; } });
+        });
+      })()
+    """.trimIndent())
+
+    val export = async(start = CoroutineStart.UNDISPATCHED) { panel.waitForExport() }
+    panel.executeCancellableJavaScript("window.imageChecked")
+    assertFalse(export.isCompleted)
+    panel.executeCancellableJavaScript("""Promise.resolve(document.getElementById("pending").dispatchEvent(new Event("load")))""")
+    export.await()
   }
 
   @Test

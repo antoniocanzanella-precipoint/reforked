@@ -272,6 +272,12 @@ class MarkdownJCEFHtmlPanel(private val project: Project?, private val virtualFi
    */
   @ApiStatus.Internal
   suspend fun waitForImages(timeout: Duration) {
+    if (withTimeoutOrNull(timeout) { waitForImages() } == null) {
+      logger.warn("Some images of the Markdown preview did not load in $timeout")
+    }
+  }
+
+  internal suspend fun waitForImages() {
     // language=JavaScript
     val code = """
       (function() {
@@ -284,9 +290,7 @@ class MarkdownJCEFHtmlPanel(private val project: Project?, private val virtualFi
         return Promise.all(pending);
       })();
     """.trimIndent()
-    if (withTimeoutOrNull(timeout) { executeCancellableJavaScript(code) } == null) {
-      logger.warn("Some images of the Markdown preview did not load in $timeout")
-    }
+    executeCancellableJavaScript(code)
   }
 
   override fun reloadWithOffset(offset: Int) {

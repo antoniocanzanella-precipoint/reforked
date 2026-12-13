@@ -5,10 +5,11 @@ import com.intellij.markdown.jcef.preview.MarkdownJCEFHtmlPanel
 import com.intellij.markdown.jcef.preview.impl.executeCancellableJavaScript
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.annotations.ApiStatus
+import kotlin.time.Duration.Companion.seconds
 
 @ApiStatus.Internal
 suspend fun MarkdownJCEFHtmlPanel.waitForExport() {
-  val ready = withTimeoutOrNull(30_000) {
+  val ready = withTimeoutOrNull(30.seconds) {
     // language=JavaScript
     executeCancellableJavaScript("""
       (async function() {
@@ -34,16 +35,9 @@ suspend fun MarkdownJCEFHtmlPanel.waitForExport() {
           check();
         });
         await document.fonts.ready;
-        await Promise.all(Array.from(document.images, image => {
-          if (image.complete) return Promise.resolve();
-          return new Promise(resolve => {
-            image.addEventListener("load", resolve, { once: true });
-            image.addEventListener("error", resolve, { once: true });
-          });
-        }));
       })()
     """.trimIndent())
-    true
+    waitForImages()
   }
-  check(ready == true) { "The Markdown preview did not finish rendering" }
+  checkNotNull(ready) { "The Markdown preview did not finish rendering" }
 }
